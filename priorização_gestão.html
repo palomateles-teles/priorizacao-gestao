@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Priorização - Discovery & Entrega</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React e Babel para processamento de JSX -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .animate-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Componente auxiliar para ícones Lucide
+        const LucideIcon = ({ name, size = 20, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
+        };
+
+        const App = () => {
+            const [activeView, setActiveView] = useState('summary');
+
+            const opportunities = [
+                { id: 1, title: "CTA Pagar com Carteira (Pedidos)", priority: "P1", status: "Alinhamento PM", onlyFront: true, readyForDev: false, impact: "Alto", indicators: "Engajamento, Inadimplência", dataRef: "55% cash-out boletos", deps: "Time Pedidos (A/B/C)" },
+                { id: 2, title: "Facelifting Pagamento Boletos", priority: "P0", status: "Pronto para Dev", onlyFront: true, readyForDev: true, impact: "Médio", indicators: "Engajamento", dataRef: "15% erro de data", deps: "Nenhuma" },
+                { id: 3, title: "CTA Cobrar Cliente (Gestão)", priority: "P0", status: "Aguardando PD/UX", onlyFront: true, readyForDev: false, impact: "Altíssimo", indicators: "Engajamento", dataRef: "60% atraso cobrança", deps: "Op 4" },
+                { id: 4, title: "Melhorar Fluxo Compartilhar Pix", priority: "P0", status: "Foco PD", onlyFront: true, readyForDev: false, impact: "Alto", indicators: "Engajamento", dataRef: "53% manual/papel", deps: "Alinhar outra PM" },
+                { id: 5, title: "CTA Cobrar Cliente (Home)", priority: "P1", status: "Aguardando PD", onlyFront: true, readyForDev: false, impact: "Alto", indicators: "Engajamento", dataRef: "53% manual/papel", deps: "Op 4" },
+                { id: 6, title: "Listagem de Boletos", priority: "P2", status: "BLOQUEADO", onlyFront: false, readyForDev: false, impact: "Alto", indicators: "Engajamento, Inadimplência", dataRef: "Gestão Financeira", deps: "Backend" },
+                { id: 7, title: "Modais de Feedback", priority: "P3", status: "BLOQUEADO", onlyFront: false, readyForDev: false, impact: "Médio", indicators: "Satisfação da RE", dataRef: "Feedback", deps: "Backend" },
+                { id: 8, title: "Central de Notificações (Home)", priority: "P0", status: "Pronto para Dev", onlyFront: true, readyForDev: true, impact: "Alto", indicators: "Engajamento", dataRef: "55% do cash-out", deps: "Nenhuma" },
+                { id: 9, title: "Dicas de Educação Financeira", priority: "P2", status: "Aguardando PM", onlyFront: true, readyForDev: false, impact: "Médio", indicators: "Inadimplência", dataRef: "19% mistura contas", deps: "Conteúdo PM" },
+                { id: 10, title: "Meta de Pagamento (Barra)", priority: "P1", status: "Aguardando PD", onlyFront: true, readyForDev: false, impact: "Alto", indicators: "Engajamento, Inadimplência", dataRef: "Gestão Fluxo", deps: "Pós Op 2" },
+                { id: 11, title: "Calculadora de Reinvestimento", priority: "P2", status: "Aguardando PD", onlyFront: true, readyForDev: false, impact: "Médio", indicators: "Inadimplência", dataRef: "19% mistura contas", deps: "Rascunho PD" },
+            ];
+
+            const pmBacklog = [
+                { id: 'pm1', title: "Hub de Gestão: Evidenciar Carteira", task: "Analisar oportunidades de destaque visual no ícone mais acessado.", type: "Análise", priority: "P1" },
+                { id: 'pm2', title: "Home Principal: Inserir Carteira", task: "Falar com a PM de Home sobre colocar a carteira na tela principal.", type: "Alinhamento", priority: "P1" },
+            ];
+
+            const stats = [
+                { label: "Atraso por não cobrança", value: "60%", color: "text-red-600" },
+                { label: "Cash-out p/ boletos", value: "55%", color: "text-blue-600" },
+                { label: "Controle manual", value: "53%", color: "text-orange-600" },
+                { label: "Meta Cash-in", value: "51%", color: "text-red-500" },
+            ];
+
+            const ViewCard = ({ title, icon, color, children }) => (
+                <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
+                    <div className={`p-5 ${color} flex items-center gap-3 text-white font-bold`}>
+                        {icon}
+                        {title}
+                    </div>
+                    <div className="p-6 flex-1">{children}</div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen pb-20">
+                    {/* Header e Navegação */}
+                    <header className="bg-white/90 backdrop-blur-md border-b border-slate-200 p-6 sticky top-0 z-50">
+                        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
+                                    <LucideIcon name="trending-up" className="text-emerald-600" />
+                                    Painel <span className="text-emerald-600 font-normal">Discovery & Prioridade</span>
+                                </h1>
+                                <p className="text-slate-500 text-xs font-semibold uppercase tracking-widest leading-none">Foco: Alinhamento e Entrega Front-End</p>
+                            </div>
+                            <div className="flex bg-slate-100 p-1 rounded-2xl shadow-inner">
+                                {[
+                                    { id: 'summary', label: 'Resumo', icon: 'layout-dashboard' },
+                                    { id: 'pm', label: 'Visão PM', icon: 'target' },
+                                    { id: 'pd', label: 'Visão PD', icon: 'users' },
+                                    { id: 'dev', label: 'Visão Dev', icon: 'code-2' }
+                                ].map((v) => (
+                                    <button 
+                                        key={v.id}
+                                        onClick={() => setActiveView(v.id)}
+                                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 ${activeView === v.id ? 'bg-white shadow-md text-emerald-700 scale-105' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        <LucideIcon name={v.icon} size={14} />
+                                        <span className="hidden sm:inline">{v.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto p-6 space-y-10 animate-in">
+                        
+                        {/* RESUMO EXECUTIVO */}
+                        {activeView === 'summary' && (
+                            <div className="space-y-10">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                    {stats.map((s, i) => (
+                                        <div key={i} className="bg-white p-6 rounded-[2rem] border border-slate-200 text-center shadow-sm">
+                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-2 tracking-widest">{s.label}</p>
+                                            <p className={`text-3xl font-black ${s.color}`}>{s.value}</p>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="bg-emerald-600 rounded-[2.5rem] p-10 text-white flex flex-col md:flex-row items-center justify-between gap-10 shadow-2xl shadow-emerald-100 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 opacity-10 translate-x-10 -translate-y-10">
+                                        <LucideIcon name="sparkles" size={200} />
+                                    </div>
+                                    <div className="space-y-4 relative z-10">
+                                        <div className="bg-emerald-400/30 text-emerald-100 px-4 py-1 rounded-full text-xs font-black w-fit uppercase tracking-wider">Sprint em Execução</div>
+                                        <h2 className="text-4xl font-black leading-none tracking-tight">Caminho Crítico (Front)</h2>
+                                        <p className="text-emerald-100 font-medium text-lg max-w-md italic">Desenvolvedor focado em UI pronta para evitar ociosidade.</p>
+                                    </div>
+                                    <div className="flex flex-col gap-3 relative z-10 w-full md:w-auto font-bold text-center">
+                                        <div className="bg-white/10 backdrop-blur-md p-5 rounded-3xl border border-white/20">
+                                            <p className="text-[10px] font-black uppercase opacity-70 mb-1">P0 Imediato</p>
+                                            <p className="text-xl">#2 Facelifting de Pagamentos</p>
+                                        </div>
+                                        <div className="bg-white/10 backdrop-blur-md p-5 rounded-3xl border border-white/20">
+                                            <p className="text-[10px] font-black uppercase opacity-70 mb-1">P0 Sequência</p>
+                                            <p className="text-xl">#8 Central de Notificações</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                    <ViewCard title="Indicadores Impactados" icon={<LucideIcon name="bar-chart-3" />} color="bg-indigo-600">
+                                        <div className="space-y-3 overflow-y-auto max-h-[400px] pr-2">
+                                            {opportunities.map(o => (
+                                                <div key={o.id} className="flex flex-col p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                                                    <div className="flex justify-between items-start mb-1">
+                                                        <p className="font-bold text-sm text-slate-800">#{o.id} {o.title}</p>
+                                                        {o.readyForDev && <LucideIcon name="check-circle-2" className="text-emerald-500" size={16}/>}
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-2 mt-2">
+                                                        {o.indicators.split(',').map((ind, idx) => (
+                                                            <span key={idx} className="bg-indigo-100 text-indigo-700 text-[9px] font-black px-2 py-0.5 rounded uppercase">{ind.trim()}</span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </ViewCard>
+
+                                    <ViewCard title="Bloqueios de Backend" icon={<LucideIcon name="lock" />} color="bg-slate-800">
+                                        <div className="space-y-4">
+                                            {opportunities.filter(o => !o.onlyFront).map(o => (
+                                                <div key={o.id} className="flex flex-col p-4 bg-slate-50 opacity-60 rounded-2xl border border-dashed border-slate-200">
+                                                    <p className="font-bold text-sm text-slate-600">#{o.id} {o.title}</p>
+                                                    <div className="flex gap-2 mt-2">
+                                                        <span className="bg-red-100 text-red-700 text-[9px] font-black px-2 py-1 rounded-full uppercase">AGUARDANDO BACKEND</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                            <div className="p-4 bg-slate-100 rounded-2xl text-[11px] text-slate-500 italic">
+                                                Modais de feedback e listagem dependem de infraestrutura de dados ainda não disponível.
+                                            </div>
+                                        </div>
+                                    </ViewCard>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* VISÃO PM */}
+                        {activeView === 'pm' && (
+                            <div className="max-w-4xl mx-auto space-y-10">
+                                <ViewCard title="Plano de Alinhamento (Stakeholders)" icon={<LucideIcon name="target" />} color="bg-amber-500">
+                                    <div className="space-y-8">
+                                        <div className="p-6 bg-amber-50 border border-amber-200 rounded-[2rem] flex gap-5">
+                                            <div className="bg-amber-500 p-3 rounded-2xl self-start">
+                                                <LucideIcon name="info" className="text-white" size={24} />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <h4 className="font-black text-amber-950">Ação Crítica de Discovery</h4>
+                                                <p className="text-sm text-amber-900 font-medium">Alinhar fluxo de Pix (#4) e CTAs de Pedidos (#1) para destravar o time de Design e evitar desperdício de front.</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="overflow-hidden rounded-2xl border border-slate-100">
+                                            <table className="w-full text-left text-sm">
+                                                <thead className="bg-slate-50 font-black text-[10px] uppercase tracking-widest text-slate-400">
+                                                    <tr className="border-b border-slate-100">
+                                                        <th className="p-4">Prioridade Externa</th>
+                                                        <th className="p-4">Ação</th>
+                                                        <th className="p-4 text-center">Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 bg-white">
+                                                    <tr>
+                                                        <td className="p-4 font-bold">#4 Compartilhar Pix</td>
+                                                        <td className="p-4 text-slate-600">Alinhar fluxo c/ Outra PM</td>
+                                                        <td className="p-4 text-center"><span className="bg-red-100 text-red-600 text-[10px] font-black px-3 py-1 rounded-full uppercase">P0</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td className="p-4 font-bold">#1 CTA Pedidos</td>
+                                                        <td className="p-4 text-slate-600">Acordo de Teste A/B/C</td>
+                                                        <td className="p-4 text-center"><span className="bg-amber-100 text-amber-600 text-[10px] font-black px-3 py-1 rounded-full uppercase">ALTA</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </ViewCard>
+
+                                <ViewCard title="Estratégia de Expansão (Backlog PM)" icon={<LucideIcon name="briefcase" />} color="bg-slate-700">
+                                    <div className="space-y-4">
+                                        {pmBacklog.map(item => (
+                                            <div key={item.id} className="p-5 bg-slate-50 rounded-2xl border border-slate-200">
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <h4 className="font-black text-slate-800 text-base">{item.title}</h4>
+                                                    <span className="bg-slate-200 text-slate-600 text-[9px] font-black px-2 py-1 rounded uppercase">{item.priority}</span>
+                                                </div>
+                                                <p className="text-sm text-slate-500 font-medium italic">"{item.task}"</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </ViewCard>
+                            </div>
+                        )}
+
+                        {/* VISÃO PD */}
+                        {activeView === 'pd' && (
+                            <div className="max-w-4xl mx-auto space-y-6">
+                                <ViewCard title="Fila de Design (Sprint)" icon={<LucideIcon name="users" />} color="bg-pink-600">
+                                    <div className="space-y-10">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div className="p-8 bg-pink-50 border border-pink-100 rounded-[2.5rem] border-l-[10px] border-l-pink-500 shadow-sm">
+                                                <p className="text-[11px] font-black text-pink-700 uppercase mb-3 tracking-widest tracking-tighter">Prioridade PD</p>
+                                                <h3 className="text-2xl font-black text-pink-900 mb-3 tracking-tight">#4 Compartilhar Pix</h3>
+                                                <p className="text-sm text-pink-800 font-medium leading-relaxed italic leading-snug">Gargalo principal que destrava a oportunidade #3 (60% de dor).</p>
+                                            </div>
+                                            <div className="p-8 bg-slate-50 border border-slate-100 rounded-[2.5rem] shadow-sm">
+                                                <p className="text-[11px] font-black text-slate-400 uppercase mb-3 tracking-widest">A Refinar</p>
+                                                <h3 className="text-2xl font-black text-slate-800 mb-3 tracking-tight">#11 Calculadora</h3>
+                                                <p className="text-sm text-slate-500 leading-relaxed font-medium">Melhorar rascunho p/ atuar na mistura de contas (19%).</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                            <h4 className="font-black text-slate-800 text-lg">Próximos em UI (Foco Front-Only)</h4>
+                                            <div className="space-y-3">
+                                                {opportunities.filter(o => o.status.includes("Aguardando PD")).map((o, i) => (
+                                                    <div key={i} className="flex justify-between items-center p-5 bg-white border border-slate-100 rounded-3xl shadow-sm">
+                                                        <div>
+                                                            <p className="font-extrabold text-slate-800">#{o.id} {o.title}</p>
+                                                            <div className="flex gap-2 mt-1">
+                                                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{o.indicators}</span>
+                                                            </div>
+                                                        </div>
+                                                        <span className="text-[10px] font-black px-4 py-2 rounded-2xl uppercase tracking-widest text-pink-600 bg-pink-50">Backlog UI</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ViewCard>
+                            </div>
+                        )}
+
+                        {/* VISÃO DEV */}
+                        {activeView === 'dev' && (
+                            <div className="max-w-4xl mx-auto space-y-8">
+                                <ViewCard title="Entrega de Frontend (Sprint)" icon={<LucideIcon name="code-2" />} color="bg-emerald-700">
+                                    <div className="space-y-8">
+                                        <div className="bg-slate-900 text-white p-10 rounded-[3rem] flex flex-col md:flex-row justify-between gap-12 shadow-2xl relative overflow-hidden">
+                                            <div className="flex-1 z-10">
+                                                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-400 mb-4 italic">Codando Agora (P0)</p>
+                                                <h3 className="text-3xl font-black mb-2 tracking-tighter">#2 Facelifting Pagamento</h3>
+                                                <p className="text-slate-400 leading-relaxed font-medium">Design pronto. Indicador: Engajamento.</p>
+                                            </div>
+                                            <div className="hidden md:block w-px bg-slate-800 self-stretch"></div>
+                                            <div className="flex-1 z-10">
+                                                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-indigo-400 mb-4 italic">A Seguir</p>
+                                                <h3 className="text-3xl font-black mb-2 tracking-tighter">#8 Central de Notificações</h3>
+                                                <p className="text-slate-400 leading-relaxed font-medium">Organiza lembretes. Indicador: Engajamento.</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                            <h4 className="font-black text-slate-800 text-lg px-2">Backlog Frontend (Ready for Dev):</h4>
+                                            {opportunities.filter(o => o.onlyFront && !o.readyForDev).map(o => (
+                                                <div key={o.id} className="flex items-center gap-5 p-6 bg-slate-50 border border-slate-100 rounded-[2rem] opacity-60">
+                                                    <LucideIcon name="clock" className="text-slate-400" />
+                                                    <div className="flex-1">
+                                                        <p className="font-black text-slate-800">#{o.id} {o.title}</p>
+                                                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Impedimento: {o.deps}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </ViewCard>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Dica de Especialista */}
+                    <div className="fixed bottom-8 right-8 flex flex-col items-end gap-3 group z-[60]">
+                        <div className="bg-white p-6 rounded-[2rem] shadow-2xl border border-slate-200 max-w-xs scale-0 group-hover:scale-100 transition-all origin-bottom-right duration-300 pointer-events-none mb-2">
+                            <div className="flex items-center gap-3 text-emerald-700 mb-3 border-b border-emerald-50 pb-2">
+                                <LucideIcon name="zap" className="fill-emerald-700" />
+                                <p className="text-xs font-black uppercase tracking-widest tracking-tighter">Insight Discovery</p>
+                            </div>
+                            <p className="text-[12px] text-slate-600 leading-snug font-medium italic">
+                                Use as tarefas de <strong>Educação Financeira (#9)</strong> como backup. Se o Dev terminar tudo rápido, são entregas valiosas que só dependem de texto.
+                            </p>
+                        </div>
+                        <button className="w-16 h-16 bg-[#005f3f] rounded-full flex items-center justify-center text-white shadow-2xl transition-all hover:scale-110 active:scale-95">
+                            <LucideIcon name="info" size={28} />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
